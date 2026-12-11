@@ -113,3 +113,7 @@ Backend tests use isolated in-memory SQLite, signed synthetic webhook fixtures a
 ## Calculator assumptions
 
 The calculator runs locally in the browser and does not send its inputs to analytics or a server. Estimated placements = calls x (call-to-placement rate / 100). Potential recruitment fees = placements x average salary x (fee percentage / 100). The default placement rate is 0.5%. These are editable assumptions, not measured conversion rates or promised results. Only fees and estimated placements are shown; costs, profit and ROI percentages are not calculated. Fractional placements are an expected-value illustration. Empty or out-of-range inputs show a dash. Custom full-height split stepper controls change calls by 100, placement rate by 0.1 percentage points, salary by GBP 1,000 and recruitment fee by 1 percentage point, with minimum/maximum limits; native keyboard arrows and direct typing are preserved.
+
+## Cache-safe releases
+
+After changing shared CSS/JavaScript or the phone-number page assets, run `npm.cmd run assets:version` before committing. Every HTML reference includes a content-derived version so existing visitors do not combine new navigation markup with cached old menu styles/scripts. Run `node tests/navigation.cjs` for the cache regression: it rejects outdated versions and checks desktop hover, mobile taps, icon sizing, keyboard dismissal and submenu bounds while simulating stale unversioned browser assets.

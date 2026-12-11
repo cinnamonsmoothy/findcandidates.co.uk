@@ -117,3 +117,7 @@ The calculator runs locally in the browser and does not send its inputs to analy
 ## Cache-safe releases
 
 After changing shared CSS/JavaScript or the phone-number page assets, run `npm.cmd run assets:version` before committing. Every HTML reference includes a content-derived version so existing visitors do not combine new navigation markup with cached old menu styles/scripts. Run `node tests/navigation.cjs` for the cache regression: it rejects outdated versions and checks desktop hover, mobile taps, icon sizing, keyboard dismissal and submenu bounds while simulating stale unversioned browser assets.
+
+## Phone number enquiry chat
+
+The phone-number landing page reuses the CV sourcing page's fixed bottom-right chat trigger, desktop panel and mobile dialog. Its form collects industry, decision-makers, location and quantity; submitting opens a prefilled WhatsApp message for that service. The shared handler selects the correct message using `data-service="phone-numbers"`, leaving the CV sourcing brief unchanged. Check both flows with `node tests/chat.cjs` (desktop, 390px and 320px, closing/keyboard behaviour, field formatting and existing CV regression).

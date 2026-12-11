@@ -317,3 +317,7 @@
 .minimal-order .apollo-package-body>span{font-size:15px;font-weight:600;color:var(--muted)}
 .phone-final>.button{margin-top:30px}
 @media(max-width:500px){.minimal-order .apollo-package-body strong{font-size:19px}.minimal-order .apollo-package-body>span{font-size:14px}}
+
+.phone-numbers-page .brief-form label{min-width:0}
+.phone-numbers-page .brief-form input,.phone-numbers-page .brief-form select{min-width:0}
+.phone-numbers-page .brief-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}

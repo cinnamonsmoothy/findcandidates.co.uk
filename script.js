@@ -111,6 +111,7 @@ document.addEventListener('keydown', (event) => {
 
 const briefDialog = document.getElementById('brief-dialog');
 const briefForm = document.getElementById('brief-form');
+const phoneNumberBrief = briefForm?.dataset.service === 'phone-numbers';
 const briefClose = briefDialog?.querySelector('.brief-close');
 const briefSubmit = briefForm?.querySelector('.brief-submit');
 const chatBriefTrigger = document.querySelector('[data-chat-brief]');
@@ -122,7 +123,7 @@ const directWhatsAppUrl = `https://api.whatsapp.com/send?phone=447345208104&text
 
 const updateBriefSubmitLabel = () => {
   const hasDetails = [...new FormData(briefForm).values()].some((value) => String(value).trim());
-  briefSubmit.textContent = hasDetails ? 'Continue on WhatsApp' : 'Skip';
+  briefSubmit.textContent = phoneNumberBrief || hasDetails ? 'Continue on WhatsApp' : 'Skip';
 };
 
 briefForm?.addEventListener('input', updateBriefSubmitLabel);
@@ -219,9 +220,16 @@ briefForm?.addEventListener('submit', (event) => {
   event.preventDefault();
   const data = new FormData(briefForm);
   const hasDetails = [...data.values()].some((value) => String(value).trim());
-  const lines = ["Hi, I'd like to get my first 5 CVs free."];
+  const lines = [phoneNumberBrief ? "Hi, I'd like help with decision-maker phone numbers for my recruitment agency." : "Hi, I'd like to get my first 5 CVs free."];
 
-  if (hasDetails) {
+  if (phoneNumberBrief) {
+    lines.push('',
+      `Request: ${data.get('quantity') || '5 free phone numbers'}`,
+      `Industry: ${data.get('industry')?.trim() || 'Not specified'}`,
+      `Decision-makers: ${data.get('decisionMakers')?.trim() || 'Not specified'}`,
+      `Location: ${data.get('location')?.trim() || 'Not specified'}`
+    );
+  } else if (hasDetails) {
     lines.push(
       '',
       `Role: ${data.get('role') || 'Not specified'}`,

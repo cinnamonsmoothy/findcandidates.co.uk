@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /decision-maker-phone-numbers/success.html
+Sitemap: https://findcandidates.co.uk/sitemap.xml

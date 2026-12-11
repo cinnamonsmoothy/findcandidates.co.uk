@@ -20,8 +20,15 @@
           <div class="services-dropdown">
             <a href="#top"><strong>CV sourcing</strong><small>Vetted CVs for your vacancies</small></a>
             <a href="websites/"><strong>Recruitment websites</strong><small>Build a stronger agency presence</small></a>
-            <a href="nhs-leads/"><strong>NHS recruitment leads</strong><small>Live vacancies and decision-maker emails</small></a>
-            <a href="apollo-leads/"><strong>Client leads</strong><small>Targeted prospects for your sector</small></a>
+            <div class="services-submenu">
+              <button class="services-submenu-trigger" type="button" aria-expanded="false" aria-controls="recruitment-leads-menu">
+                <strong>Recruitment Leads</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7 5 5-5 5"/></svg>
+              </button>
+              <div class="services-submenu-panel" id="recruitment-leads-menu">
+                <a href="nhs-leads/"><strong>NHS Leads</strong><small>Live vacancies and decision-maker emails</small></a>
+                <a href="decision-maker-phone-numbers/"><strong>Decision Maker Phone Numbers</strong><small>Direct numbers for your recruitment niche</small></a>
+              </div>
+            </div>
           </div>
         </div>
         <a class="nav-whatsapp" data-brief-cta href="#brief-dialog" aria-label="WhatsApp us">

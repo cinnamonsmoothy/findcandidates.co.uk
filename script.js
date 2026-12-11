@@ -5,10 +5,10 @@ document.getElementById('year').textContent = new Date().getFullYear();
 if (window.location.protocol === 'file:') {
   document.querySelectorAll('a[href="websites/"]').forEach((link) => link.setAttribute('href', 'websites/index.html'));
   document.querySelectorAll('a[href="nhs-leads/"]').forEach((link) => link.setAttribute('href', 'nhs-leads/index.html'));
-  document.querySelectorAll('a[href="apollo-leads/"]').forEach((link) => link.setAttribute('href', 'apollo-leads/index.html'));
+  document.querySelectorAll('a[href="decision-maker-phone-numbers/"]').forEach((link) => link.setAttribute('href', 'decision-maker-phone-numbers/index.html'));
   document.querySelectorAll('a[href="../nhs-leads/"]').forEach((link) => link.setAttribute('href', '../nhs-leads/index.html'));
   document.querySelectorAll('a[href="../websites/"]').forEach((link) => link.setAttribute('href', '../websites/index.html'));
-  document.querySelectorAll('a[href="../apollo-leads/"]').forEach((link) => link.setAttribute('href', '../apollo-leads/index.html'));
+  document.querySelectorAll('a[href="../decision-maker-phone-numbers/"]').forEach((link) => link.setAttribute('href', '../decision-maker-phone-numbers/index.html'));
   document.querySelectorAll('a[href="../"]').forEach((link) => link.setAttribute('href', '../index.html'));
   document.querySelectorAll('a[href="./"]').forEach((link) => link.setAttribute('href', 'index.html'));
 }
@@ -42,6 +42,37 @@ document.querySelectorAll('details').forEach((item) => {
       if (other !== item) other.removeAttribute('open');
     });
   });
+});
+
+// Recruitment leads fly out on desktop and expand inline on mobile.
+const desktopServicesQuery = window.matchMedia('(min-width: 801px) and (hover: hover)');
+document.querySelectorAll('.services-submenu').forEach((submenu) => {
+  const trigger = submenu.querySelector('.services-submenu-trigger');
+  const setOpen = (open) => {
+    submenu.classList.toggle('is-open', open);
+    trigger.setAttribute('aria-expanded', String(open));
+  };
+
+  trigger.addEventListener('click', () => setOpen(!submenu.classList.contains('is-open')));
+  submenu.addEventListener('mouseenter', () => {
+    if (desktopServicesQuery.matches) setOpen(true);
+  });
+  submenu.addEventListener('mouseleave', () => {
+    if (desktopServicesQuery.matches && !submenu.contains(document.activeElement)) setOpen(false);
+  });
+  submenu.addEventListener('focusout', (event) => {
+    if (!submenu.contains(event.relatedTarget)) setOpen(false);
+  });
+  submenu.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !submenu.classList.contains('is-open')) return;
+    event.stopPropagation();
+    setOpen(false);
+    trigger.focus();
+  });
+  document.addEventListener('click', (event) => {
+    if (!submenu.contains(event.target)) setOpen(false);
+  });
+  desktopServicesQuery.addEventListener('change', () => setOpen(false));
 });
 
 // The services menu uses hover on desktop and an explicit, accessible toggle on touch screens.

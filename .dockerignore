@@ -1,0 +1,11 @@
+.git
+.kilo
+.agents
+.codex
+.aws
+.env
+.env.*
+node_modules
+data
+test-results
+*.sqlite*

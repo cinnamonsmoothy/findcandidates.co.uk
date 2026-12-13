@@ -102,7 +102,8 @@ export async function build({config,posts,outDir,packageDir}) {
   await writeFile(join(blogDir,'index.html'),render(listing,{...common,cards:cards||'<div class="empty-state"><h3>No articles published yet</h3><p>Fresh articles will appear here soon</p></div>',canonical:common.blogUrl}));
   const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[{url:common.blogUrl},...urls].map(x=>`<url><loc>${escape(x.url)}</loc>${x.lastmod?'<lastmod>'+escape(x.lastmod)+'</lastmod>':''}</url>`).join('')+'</urlset>\n';
   await writeFile(join(blogDir,'sitemap.xml'),xml);
-  await writeFile(join(blogDir,'sitehoney-status.json'),JSON.stringify({integrationVersion:VERSION,siteId:c.siteId,generatedAt:new Date().toISOString(),requestId:process.env.SITEHONEY_REQUEST_ID||'',count:posts.length,digest:createHash('sha256').update(JSON.stringify(posts)).digest('hex')}));
+  const versions=posts.map(p=>({id:p.id,slug:p.slug,version:String(p.version),updatedAt:p.updatedAt})).sort((a,b)=>a.slug<b.slug?-1:a.slug>b.slug?1:0);
+  await writeFile(join(blogDir,'sitehoney-status.json'),JSON.stringify({integrationVersion:VERSION,siteId:c.siteId,generatedAt:new Date().toISOString(),requestId:process.env.SITEHONEY_REQUEST_ID||'',count:posts.length,digest:createHash('sha256').update(JSON.stringify(versions)).digest('hex')}));
   const robotsPath=join(outDir,'robots.txt');let robots='';try{robots=await readFile(robotsPath,'utf8');}catch(e){if(e.code!=='ENOENT')throw e;}
   const sitemapLine='Sitemap: '+common.blogUrl+'sitemap.xml';
   if(!robots.includes(sitemapLine))await writeFile(robotsPath,robots.trimEnd()+'\n'+sitemapLine+'\n');

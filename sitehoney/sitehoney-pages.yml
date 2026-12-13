@@ -1,0 +1,41 @@
+name: SiteHoney Pages
+run-name: SiteHoney ${{ inputs.request_id || 'website update' }}
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: SiteHoney publication request
+        required: false
+        type: string
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: sitehoney-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix sitehoney
+      # For a framework website, run its existing build here and pass --site dist.
+      - run: node sitehoney/build.mjs --site . --out _site
+        env:
+          SITEHONEY_REQUEST_ID: ${{ inputs.request_id }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4

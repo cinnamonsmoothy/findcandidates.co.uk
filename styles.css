@@ -793,6 +793,7 @@ body.brief-open{overflow:hidden}
 .website-price-card li{margin:13px 0;color:#53606d;font-size:12px}
 .website-price-card li b{margin-right:9px;color:var(--blue-deep)}
 .website-price-card .button{width:100%}
+.website-price-card .website-hosting-note{margin:12px 0 0;color:var(--muted);font-size:11px;font-weight:400;text-align:center}
 .website-services-page .faq{padding-top:70px}
 .service-final{padding:80px 0 190px;text-align:center}
 .service-final h2{margin-top:0}

@@ -571,7 +571,8 @@ h1{font-size:clamp(76px,9.45vw,136px)}
   .hero-copy{width:min(100% - 28px,720px)}
   .hero h1{font-size:clamp(54px,12.5vw,86px)}
   .hero-line{line-height:1.08}
-  .hero-particles{display:none}
+  .hero-particles{display:block;overflow:hidden}
+  .hero-float{width:28px;height:28px;opacity:.24}
 }
 
 @media(max-width:430px){
@@ -817,7 +818,9 @@ body.brief-open{overflow:hidden}
   .service-hero{min-height:100svh;padding-top:125px;padding-bottom:62px}
   .service-hero-copy h1{font-size:clamp(54px,12.5vw,86px)}
   .service-hero-copy>p:not(.service-kicker){font-size:16px}
-  .service-hero-icons{display:none}
+  .service-hero-icons{display:block;overflow:hidden}
+  .service-float-icon{width:30px;height:30px;opacity:.28}
+  .service-float-icon:last-child{left:90%}
   .service-statement{padding:140px 0}
   .service-included{padding-bottom:180px}
   .sheet-sync-band{margin-bottom:110px;padding:90px 0 100px}
@@ -900,6 +903,7 @@ body.brief-open{overflow:hidden}
 }
 
 @media(prefers-reduced-motion:reduce){
+  .service-float-icon{animation:none;will-change:auto}
   .sheet-sync-band.visible .sheet-live-row,.sheet-sync-band.visible .type-title,.sheet-sync-band.visible .type-location,.sheet-sync-band.visible .type-salary,.sheet-sync-band.visible .type-type,.sheet-sync-band.visible .sync-flow-dot,.sheet-sync-band.visible .synced-job,.sheet-sync-band.visible .synced-job::after{animation:none}
   .sheet-live-row,.synced-job{opacity:1;transform:none}
   .sheet-live-row b{clip-path:inset(0)}

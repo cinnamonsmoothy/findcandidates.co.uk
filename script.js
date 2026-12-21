@@ -326,13 +326,39 @@ if (siteNavigation) {
   chat.id = 'support-chat';
   chat.className = 'support-chat';
   chat.setAttribute('aria-labelledby', 'support-title');
-  chat.innerHTML = `<div class="support-heading"><div class="support-identity"><div class="support-avatar" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="16" r="9"/><path d="M7 44v-5c0-10 7-15 17-15s17 5 17 15v5Z"/></svg></div><div class="support-identity-copy"><strong id="support-title">Findcandidates Support</strong><span class="support-presence"><i aria-hidden="true"></i>ONLINE</span></div></div><button class="support-close" type="button" aria-label="Close chat">&times;</button></div><div class="support-conversation"><p class="support-bubble">Hi! Got any roles you're recruiting for at the moment?</p><p class="support-bubble">We can send you 5 CVs for free to get started. Just let us know what role you need help with.</p><button type="button" class="support-quick-reply">I'd like my 5 free CVs</button></div><form class="support-form"><label class="support-input-label" for="support-message">Your message</label><div class="support-composer"><input id="support-message" name="message" type="text" maxlength="2000" placeholder="Type your message..." autocomplete="off" required><button type="submit" class="support-send" aria-label="Send message on WhatsApp" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7 18-4-7-7-4 18-7Z"/><path d="m10 14 6-6"/></svg></button></div></form>`;
+  chat.innerHTML = `<div class="support-heading"><div class="support-identity"><div class="support-avatar" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="16" r="8"/><path d="M8 52V40c0-9 6-15 16-15s16 6 16 15v12Z"/></svg></div><div class="support-identity-copy"><strong id="support-title">Findcandidates Support</strong><span class="support-presence"><i aria-hidden="true"></i>ONLINE</span></div></div><button class="support-close" type="button" aria-label="Close chat">&times;</button></div><div class="support-conversation"><p class="support-bubble">Hi, it's Aurora &#128522;</p><p class="support-bubble">got any roles you're recruiting for at the moment?</p><p class="support-bubble">we can get you 5 CVs for free to get started, it can be for any role</p></div><form class="support-form"><button type="button" class="support-quick-reply">I'd like my 5 free CVs</button><label class="support-input-label" for="support-message">Your message</label><div class="support-composer"><input id="support-message" name="message" type="text" maxlength="2000" placeholder="Type your message..." autocomplete="off" required><button type="submit" class="support-send" aria-label="Send message on WhatsApp" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7 18-4-7-7-4 18-7Z"/><path d="m10 14 6-6"/></svg></button></div></form>`;
   document.body.append(launcher, chat);
   const input = chat.querySelector('input');
   const send = chat.querySelector('.support-send');
   const badge = launcher.querySelector('.support-badge');
   const fullscreenChat = window.matchMedia('(max-width: 800px)');
   let opened = false;
+  let notificationAudio;
+  const unlockNotificationAudio = () => {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if(!AudioContext)return;
+    try {
+      notificationAudio ||= new AudioContext();
+      if(notificationAudio.state === 'suspended')notificationAudio.resume().catch(()=>{});
+    } catch { /* Sound is optional when the browser or device disallows it. */ }
+  };
+  document.addEventListener('pointerdown', unlockNotificationAudio, {passive:true});
+  document.addEventListener('keydown', unlockNotificationAudio);
+  const notificationChime = () => {
+    if(!notificationAudio || notificationAudio.state !== 'running' || document.hidden)return;
+    const now = notificationAudio.currentTime;
+    const tone = notificationAudio.createOscillator();
+    const volume = notificationAudio.createGain();
+    tone.type = 'sine';
+    tone.frequency.setValueAtTime(740, now);
+    tone.frequency.setValueAtTime(988, now + .1);
+    volume.gain.setValueAtTime(0, now);
+    volume.gain.linearRampToValueAtTime(.045, now + .015);
+    volume.gain.exponentialRampToValueAtTime(.001, now + .32);
+    tone.connect(volume);volume.connect(notificationAudio.destination);
+    tone.start(now);tone.stop(now + .34);
+    tone.addEventListener('ended',()=>{tone.disconnect();volume.disconnect();},{once:true});
+  };
   const refreshSend = () => { send.disabled = !input.value.trim(); };
   const closeChat = () => { if(chat.open)chat.close(); };
   launcher.addEventListener('click', () => {
@@ -379,9 +405,16 @@ if (siteNavigation) {
     if(opened)return;
     badge.hidden = false;
     launcher.classList.add('has-notification');
+    notificationChime();
   }, 5000);
   window.setTimeout(() => {
     if(opened)return;
     badge.textContent = '2';
+    notificationChime();
   }, 8000);
+  window.setTimeout(() => {
+    if(opened)return;
+    badge.textContent = '3';
+    notificationChime();
+  }, 11000);
 }

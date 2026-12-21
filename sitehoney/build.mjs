@@ -16,7 +16,7 @@ export const clean = html => sanitizeHtml(html, {
   exclusiveFilter: frame => frame.tag === 'img' && !httpsImage(frame.attribs.src),
 });
 const scriptJson = value => JSON.stringify(value).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
-const rawTokens = new Set(['articleHtml','cards','structuredData','coverImage']);
+const rawTokens = new Set(['articleHtml','cards','structuredData','coverImage','cardImage']);
 export function render(template, values) {
   return template.replace(/\{\{([A-Za-z]+)\}\}/g, (_, key) => {
     if (!(key in values)) throw new Error('Unknown template token: '+key);
@@ -95,7 +95,10 @@ export async function build({config,posts,outDir,packageDir}) {
     const url=c.origin+c.blogPath+'/'+p.slug+'/';
     const cover=httpsImage(p.cover);
     const schema={'@context':'https://schema.org','@type':'BlogPosting',headline:p.title,description:p.seoDescription||p.excerpt,datePublished:p.publishedAt,dateModified:p.updatedAt,mainEntityOfPage:url,author:{'@type':'Person',name:p.author||c.siteName},publisher:{'@type':'Organization',name:c.siteName},...(cover?{image:[cover]}:{})};
-    const values={...common,title:p.title,seoTitle:p.seoTitle||p.title,description:p.seoDescription||p.excerpt,excerpt:p.excerpt,canonical:url,articleUrl:url,author:p.author||c.siteName,publishedAt:p.publishedAt,date:new Date(p.publishedAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}),articleHtml:clean(p.html),structuredData:scriptJson(schema),coverImage:cover?`<img class="article-cover" src="${escape(cover)}" alt="${escape(p.coverAlt)}" width="1200" height="720">`:'',cover};
+    const readingText=clean(p.html||'').replace(/<[^>]*>/g,' ').replace(/&[a-zA-Z0-9#]+;/g,' ');
+    const readingMinutes=Math.max(1,Math.ceil((readingText.trim().match(/\S+/g)||[]).length/200));
+    const cardImage=cover?`<img class="card-cover" src="${escape(cover)}" alt="${escape(p.coverAlt)}" width="720" height="450" loading="lazy" decoding="async">`:'';
+    const values={...common,cardImage,readingMinutes,title:p.title,seoTitle:p.seoTitle||p.title,description:p.seoDescription||p.excerpt,excerpt:p.excerpt,canonical:url,articleUrl:url,author:p.author||c.siteName,publishedAt:p.publishedAt,date:new Date(p.publishedAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}),articleHtml:clean(p.html),structuredData:scriptJson(schema),coverImage:cover?`<img class="article-cover" src="${escape(cover)}" alt="${escape(p.coverAlt)}" width="1200" height="720">`:'',cover};
     const directory=join(blogDir,p.slug);await mkdir(directory,{recursive:true});await writeFile(join(directory,'index.html'),render(template,values));
     cards+=render(card,values);urls.push({url,lastmod:p.updatedAt});
   }

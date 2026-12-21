@@ -1,4 +1,8 @@
-document.getElementById('year').textContent = new Date().getFullYear();
+// The shared WhatsApp widget replaces the old brief-form chat launcher.
+document.querySelectorAll('.chat-float').forEach(launcher => launcher.remove());
+
+const yearLabel = document.getElementById('year');
+if (yearLabel) yearLabel.textContent = new Date().getFullYear();
 
 // Clean directory routes work on GitHub Pages. When files are opened directly,
 // point those same links at their index files so local navigation still works.
@@ -242,3 +246,142 @@ briefForm?.addEventListener('submit', (event) => {
   window.open(whatsappUrl, '_blank', 'noopener');
   closeBrief();
 });
+
+
+// One mobile navigation shared by the website and the blog templates.
+const siteNavigation = document.querySelector('.nav-pill');
+if (siteNavigation) {
+  const whatsapp = siteNavigation.querySelector('.nav-whatsapp') || Object.assign(document.createElement('a'), {
+    href: directWhatsAppUrl,
+    target: '_blank',
+    rel: 'noopener',
+    innerHTML: '<span>WhatsApp us</span>'
+  });
+  const mobileWhatsapp = whatsapp.cloneNode(true);
+  mobileWhatsapp.className = 'nav-whatsapp mobile-header-whatsapp';
+  mobileWhatsapp.removeAttribute('data-brief-cta');
+  siteNavigation.append(mobileWhatsapp);
+  const burger = document.createElement('button');
+  burger.type = 'button';
+  burger.className = 'mobile-menu-toggle';
+  burger.setAttribute('aria-label', 'Open menu');
+  burger.setAttribute('aria-expanded', 'false');
+  burger.setAttribute('aria-controls', 'mobile-navigation');
+  burger.innerHTML = '<span></span><span></span><span></span>';
+  siteNavigation.append(burger);
+  const menu = document.createElement('dialog');
+  menu.id = 'mobile-navigation';
+  menu.className = 'mobile-navigation';
+  menu.setAttribute('aria-label', 'Website menu');
+  menu.innerHTML = '<div class="mobile-menu-top"><a class="brand" href="/" aria-label="Find Candidates home">find<span>candidates.</span></a><button class="mobile-menu-close" type="button" aria-label="Close menu">&times;</button></div><nav class="mobile-menu-links" aria-label="Mobile navigation"><a href="/">Home</a><div class="mobile-services"><button class="mobile-services-button" type="button" aria-expanded="false" aria-controls="mobile-service-links">Services<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div id="mobile-service-links" class="mobile-service-links" hidden></div></div><a href="/blog/">Blog</a></nav><div class="mobile-menu-bottom"></div>';
+  const serviceLinks = menu.querySelector('.mobile-service-links');
+  siteNavigation.querySelectorAll('.services-dropdown a').forEach(source => {
+    const link = document.createElement('a');
+    link.href = source.href;
+    link.textContent = source.querySelector('strong')?.textContent || source.textContent;
+    serviceLinks.append(link);
+  });
+  const bottomWhatsapp = mobileWhatsapp.cloneNode(true);
+  bottomWhatsapp.className = 'nav-whatsapp mobile-menu-whatsapp';
+  menu.querySelector('.mobile-menu-bottom').append(bottomWhatsapp);
+  document.body.append(menu);
+  const servicesButton = menu.querySelector('.mobile-services-button');
+  servicesButton.addEventListener('click', () => {
+    const open = servicesButton.getAttribute('aria-expanded') !== 'true';
+    servicesButton.setAttribute('aria-expanded', String(open));
+    serviceLinks.hidden = !open;
+  });
+  burger.addEventListener('click', () => {
+    menu.showModal();
+    burger.setAttribute('aria-expanded', 'true');
+    document.documentElement.classList.add('mobile-menu-open');
+  });
+  menu.querySelector('.mobile-menu-close').addEventListener('click', () => menu.close());
+  menu.addEventListener('click', event => {
+    if (event.target.closest('a')) menu.close();
+  });
+  menu.addEventListener('close', () => {
+    burger.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('mobile-menu-open');
+    servicesButton.setAttribute('aria-expanded', 'false');
+    serviceLinks.hidden = true;
+    burger.focus();
+  });
+  window.matchMedia('(min-width: 801px)').addEventListener('change', event => {
+    if (event.matches && menu.open) menu.close();
+  });
+}
+
+
+// Editable WhatsApp handoff; no messages are sent from the website.
+{
+  const launcher = document.createElement('button');
+  launcher.type = 'button';
+  launcher.className = 'support-launcher';
+  launcher.setAttribute('aria-label', 'Chat with Find Candidates');
+  launcher.setAttribute('aria-controls', 'support-chat');
+  launcher.setAttribute('aria-expanded', 'false');
+  launcher.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-9.1 7.92L5 21l1.58-4.35A8 8 0 1 1 20 11.5Z"/><path d="M9 11.5h6M9 8.5h4"/></svg><span class="support-badge" hidden aria-hidden="true">1</span>';
+  const chat = document.createElement('dialog');
+  chat.id = 'support-chat';
+  chat.className = 'support-chat';
+  chat.setAttribute('aria-labelledby', 'support-title');
+  chat.innerHTML = `<div class="support-heading"><div class="support-identity"><div class="support-avatar" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="16" r="9"/><path d="M7 44v-5c0-10 7-15 17-15s17 5 17 15v5Z"/></svg></div><div class="support-identity-copy"><strong id="support-title">Findcandidates Support</strong><span class="support-presence"><i aria-hidden="true"></i>ONLINE</span></div></div><button class="support-close" type="button" aria-label="Close chat">&times;</button></div><div class="support-conversation"><p class="support-bubble">Hi! Got any roles you're recruiting for at the moment?</p><p class="support-bubble">We can send you 5 CVs for free to get started. Just let us know what role you need help with.</p><button type="button" class="support-quick-reply">I'd like my 5 free CVs</button></div><form class="support-form"><label class="support-input-label" for="support-message">Your message</label><div class="support-composer"><input id="support-message" name="message" type="text" maxlength="2000" placeholder="Type your message..." autocomplete="off" required><button type="submit" class="support-send" aria-label="Send message on WhatsApp" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7 18-4-7-7-4 18-7Z"/><path d="m10 14 6-6"/></svg></button></div></form>`;
+  document.body.append(launcher, chat);
+  const input = chat.querySelector('input');
+  const send = chat.querySelector('.support-send');
+  const badge = launcher.querySelector('.support-badge');
+  const fullscreenChat = window.matchMedia('(max-width: 800px)');
+  let opened = false;
+  const refreshSend = () => { send.disabled = !input.value.trim(); };
+  const closeChat = () => { if(chat.open)chat.close(); };
+  launcher.addEventListener('click', () => {
+    if(chat.open){closeChat();return;}
+    opened = true;
+    badge.hidden = true;
+    launcher.classList.remove('has-notification');
+    launcher.setAttribute('aria-expanded', 'true');
+    if(fullscreenChat.matches){
+      chat.showModal();
+      document.documentElement.classList.add('support-chat-open');
+    }else chat.show();
+    chat.querySelector('.support-close').focus({preventScroll:true});
+  });
+  chat.querySelector('.support-close').addEventListener('click', closeChat);
+  fullscreenChat.addEventListener('change', closeChat);
+  chat.addEventListener('close', () => {
+    document.documentElement.classList.remove('support-chat-open');
+    launcher.setAttribute('aria-expanded', 'false');
+    launcher.focus({preventScroll:true});
+  });
+  chat.querySelector('.support-quick-reply').addEventListener('click', () => {
+    input.value = "Hi! I'd love to try your 5 free CVs.";
+    refreshSend();
+    input.focus();
+  });
+  input.addEventListener('input', refreshSend);
+  chat.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if(!message)return;
+    const url = new URL('https://api.whatsapp.com/send');
+    url.searchParams.set('phone', '447345208104');
+    url.searchParams.set('text', message);
+    window.open(url.href, '_blank', 'noopener,noreferrer');
+  });
+  document.addEventListener('keydown', event => {
+    if(event.key === 'Escape' && chat.open){event.preventDefault();closeChat();}
+  });
+  document.addEventListener('click', event => {
+    if(chat.open && !chat.contains(event.target) && !launcher.contains(event.target))closeChat();
+  });
+  window.setTimeout(() => {
+    if(opened)return;
+    badge.hidden = false;
+    launcher.classList.add('has-notification');
+  }, 5000);
+  window.setTimeout(() => {
+    if(opened)return;
+    badge.textContent = '2';
+  }, 8000);
+}

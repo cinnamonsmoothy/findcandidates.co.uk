@@ -34,6 +34,23 @@ const { resolve, dirname } = require('node:path');
       for(const width of [1280,390]){
         await page.setViewportSize({width,height:900});
         await page.goto(`http://127.0.0.1:${app.server.address().port}${url}`);
+        if(width<=800){
+          const burger=page.getByRole('button',{name:'Open menu',exact:true});
+          await burger.click();
+          const menu=page.getByRole('dialog',{name:'Website menu'});
+          assert(await menu.isVisible());
+          const bounds=await menu.boundingBox();assert.equal(bounds.width,width);assert.equal(bounds.height,900);
+          await menu.getByRole('button',{name:'Services',exact:true}).click();
+          assert(await menu.getByRole('link',{name:'Decision Maker Phone Numbers',exact:true}).isVisible());
+          assert(await menu.getByRole('link',{name:'Home',exact:true}).isVisible());
+          assert(await menu.getByRole('link',{name:'Blog',exact:true}).isVisible());
+          assert(await menu.locator('.mobile-menu-whatsapp').isVisible());
+          await page.keyboard.press('Escape');
+          assert.equal(await menu.isVisible(),false);
+          await page.waitForFunction(()=>document.querySelector('.mobile-menu-toggle').getAttribute('aria-expanded')==='false');
+          console.log(`Passed full-screen mobile navigation: ${url} at ${width}px`);
+          continue;
+        }
         const trigger=page.locator('.services-trigger');
         const submenu=page.locator('.services-submenu-trigger');
         const panel=page.locator('.services-submenu-panel');

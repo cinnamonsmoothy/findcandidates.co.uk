@@ -9,13 +9,27 @@ const fields=obj=>Object.fromEntries(Object.entries(obj||{}).map(([key,value])=>
 function date(value){const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});}
 function error(message){const box=text('div','', 'empty-state');box.append(text('h3',message),text('p','Please try again shortly.'));if(slug){main.replaceChildren(box);box.style.margin='160px 24px 80px';}else document.getElementById('articles').replaceChildren(box);}
 async function api(path,options={}){const url='https://firestore.googleapis.com/v1/projects/'+config.projectId+'/databases/(default)/documents/'+path+'?key='+encodeURIComponent(config.apiKey);const res=await fetch(url,{...options,signal:AbortSignal.timeout(10000)});if(!res.ok)throw new Error(res.status===404?'not-found':'unavailable');return res.json();}
-function card(post){const article=document.createElement('article');article.className='article-card';const link=document.createElement('a');link.href='./?article='+encodeURIComponent(post.slug);const src=safeImage(post.cover);if(src){const img=document.createElement('img');img.className='article-image';img.src=src;img.alt=post.coverAlt||'';img.loading='lazy';img.width=600;img.height=360;link.append(img);}else{const art=text('div','','article-image image-fallback');art.setAttribute('aria-hidden','true');art.append(text('span','✳'));link.append(art);}link.append(text('time',date(post.publishedAt),'article-date'),text('h3',post.title),text('p',post.excerpt));const more=text('div','Read the article','read-more');more.append(text('span','↗'));link.append(more);article.append(link);return article;}
+const readingMinutes=html=>{const doc=new DOMParser().parseFromString(clean(html||''),'text/html');return Math.max(1,Math.ceil((doc.body.textContent.trim().match(/\S+/g)||[]).length/200));};
+function card(post){
+  const article=text('article','','article-card');
+  const link=text('a','');link.href='./?article='+encodeURIComponent(post.slug);
+  const media=text('div','','card-media');
+  const fallback=text('span','findcandidates.','card-image-fallback');fallback.setAttribute('aria-hidden','true');media.append(fallback);
+  const src=safeImage(post.cover);
+  if(src){const image=document.createElement('img');image.src=src;image.alt=post.coverAlt||'';image.className='card-cover';image.loading='lazy';image.decoding='async';image.width=720;image.height=450;image.addEventListener('error',()=>image.remove(),{once:true});media.append(image);}
+  const content=text('div','','card-content');
+  content.append(text('h2',post.title));
+  if(post.excerpt?.trim())content.append(text('p',post.excerpt));
+  link.append(media,content);
+  const published=text('time',date(post.publishedAt),'article-date');published.dateTime=post.publishedAt;
+  const meta=text('div','','card-meta');meta.append(published,text('span',readingMinutes(post.html)+' mins read','reading-time'));content.append(meta);
+  article.append(link);return article;
+}
 async function listing(){
   const result=await api('published/'+config.siteId+':runQuery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'posts'}],orderBy:[{field:{fieldPath:'publishedAt'},direction:'DESCENDING'}],limit:100}})});
   const posts=result.filter(row=>row.document).map(row=>fields(row.document.fields));
   const grid=document.getElementById('articles');grid.replaceChildren();
-  document.getElementById('article-count').textContent=posts.length?posts.length+' article'+(posts.length===1?'':'s'):'';
-  if(!posts.length){const empty=text('div','','empty-state');empty.append(text('h3','Good things are on their way.'),text('p','Fresh recruitment insights will appear here soon.'));grid.append(empty);return;}
+  if(!posts.length){const empty=text('div','','empty-state');empty.append(text('h3','No articles published yet.'),text('p','Check back soon.'));grid.append(empty);return;}
   let displayed=0;const button=document.getElementById('load-more');function more(){posts.slice(displayed,displayed+9).forEach(p=>grid.append(card(p)));displayed+=9;button.hidden=displayed>=posts.length;}button.addEventListener('click',more);more();
 }
 async function detail(){
@@ -24,7 +38,7 @@ async function detail(){
   document.title=(post.seoTitle||post.title)+' | Find Candidates';
   document.querySelector('meta[name=description]').content=post.seoDescription||post.excerpt;
   document.querySelector('link[rel=canonical]').href='https://findcandidates.co.uk/blog/?article='+encodeURIComponent(post.slug);
-  const article=document.createElement('article');article.className='article-page';const back=text('a','← All insights','back-link');back.href='./';article.append(back,text('div','THE FIND CANDIDATES JOURNAL','eyebrow'),text('h1',post.title));
+  const article=document.createElement('article');article.className='article-page';const back=text('a','← All insights','back-link');back.href='./';article.append(back,text('h1',post.title));
   const meta=text('div','','article-meta');meta.append(text('time',date(post.publishedAt)));if(post.author)meta.append(text('span',post.author));article.append(meta);
   const src=safeImage(post.cover);if(src){const img=document.createElement('img');img.src=src;img.alt=post.coverAlt||'';img.className='article-cover';article.append(img);}
   const body=document.createElement('div');body.className='article-body';body.innerHTML=clean(post.html);body.querySelectorAll('a').forEach(a=>{a.rel='noopener noreferrer';});body.querySelectorAll('img').forEach(img=>{if(!safeImage(img.src))img.remove();else img.loading='lazy';});article.append(body);

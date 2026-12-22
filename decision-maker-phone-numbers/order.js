@@ -35,11 +35,12 @@
   const money = pennies => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: pennies % 100 ? 2 : 0 }).format(pennies / 100);
   const track = (event, properties = {}) => {
     // Only commercial metadata is allowed here; never pass form fields.
+    if (window.findCandidates?.track) return window.findCandidates.track(event, properties);
     const payload = { event, ...properties };
     document.dispatchEvent(new CustomEvent('findcandidates:analytics', { detail: payload }));
     if (Array.isArray(window.dataLayer)) window.dataLayer.push(payload);
   };
-  document.querySelectorAll('[data-sample-cta]').forEach(link => link.addEventListener('click', () => track('free_sample_cta_click')));
+  // Sample CTAs are reported once by the shared WhatsApp listener in script.js.
   const order = document.getElementById('phone-order-form');
   const calculator = document.getElementById('roi-form');
   const formatNumber = value => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(value);
@@ -66,7 +67,15 @@
     document.getElementById('roi-placements').textContent = formatNumber(placements);
     document.getElementById('roi-revenue').textContent = money(Math.round(revenue));
   };
+  let calculatorUsed = false;
+  const trackCalculatorUse = () => {
+    if (calculatorUsed) return;
+    calculatorUsed = true;
+    track('calculator_used', { service: 'phone-numbers', placement: 'roi-calculator' });
+  };
   calculator.addEventListener('input', updateCalculator);
+  calculator.addEventListener('input', trackCalculatorUse);
+  calculator.addEventListener('change', trackCalculatorUse);
   calculator.querySelectorAll('.roi-step').forEach(button => button.addEventListener('click', () => {
     const input = document.getElementById(button.dataset.control);
     const current = Number(input.value || input.min || 0);
@@ -82,7 +91,7 @@
   };
   order.addEventListener('change', event => {
     summary();
-    if (event.target.name === 'package') track('pricing_package_selected', { quantity: Number(event.target.value), value: prices[event.target.value] / 100, currency: 'GBP' });
+    if (event.target.name === 'package') track('pricing_package_selected', { service: 'phone-numbers', placement: 'order', quantity: Number(event.target.value), value: prices[event.target.value] / 100, currency: 'GBP' });
   });
   try {
     const saved = JSON.parse(sessionStorage.getItem('phone-order-draft') || 'null');
@@ -116,6 +125,6 @@
     const url = `https://api.whatsapp.com/send?phone=447345208104&text=${encodeURIComponent(lines.join('\n'))}`;
     window.open(url, '_blank', 'noopener');
     document.getElementById('checkout-status').textContent = 'Your basket is ready in WhatsApp. Send the message to confirm availability with us.';
-    track('basket_whatsapp_opened', { quantity, value: price / 100, currency: 'GBP' });
+    track('whatsapp_click', { service: 'phone-numbers', placement: 'order', intent: 'basket', cta_label: 'Add to basket', quantity, value: price / 100, currency: 'GBP' });
   });
 })();

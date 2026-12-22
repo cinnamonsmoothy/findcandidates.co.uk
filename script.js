@@ -1,3 +1,83 @@
+// Conversion tracking. Every handoff that counts as a lead is decided here, so
+// the data layer stays consistent across pages: one event name, one shape.
+(() => {
+  const WHATSAPP_HOSTS = ['api.whatsapp.com', 'wa.me'];
+  // Layout classes that say nothing about where on the page a link sits.
+  const LAYOUT_CLASSES = ['section', 'reveal', 'visible', 'phone-section', 'service-process-band', 'sheet-sync-band', 'how-band', 'quality-band'];
+
+  const service = () => {
+    const path = window.location.pathname;
+    if (path.startsWith('/websites')) return 'websites';
+    if (path.startsWith('/nhs-leads')) return 'nhs-leads';
+    if (path.startsWith('/decision-maker-phone-numbers')) return 'phone-numbers';
+    if (path.startsWith('/blog')) return 'blog';
+    return 'cv-samples';
+  };
+
+  // Legal and checkout pages are noindex, so they stay out of the funnel.
+  const isNoindex = () => [...document.querySelectorAll('meta[name="robots"]')]
+    .some((meta) => (meta.content || '').toLowerCase().includes('noindex'));
+
+  const track = (event, properties = {}) => {
+    const payload = { event, ...properties };
+    document.dispatchEvent(new CustomEvent('findcandidates:analytics', { detail: payload }));
+    if (Array.isArray(window.dataLayer)) window.dataLayer.push(payload);
+  };
+
+  const placementFor = (element) => {
+    if (!element) return 'main';
+    if (element.closest('footer')) return 'footer';
+    if (element.closest('header, .nav-wrap')) return 'nav';
+    const section = element.closest('section');
+    if (section) {
+      if (section.id) return section.id;
+      const named = [...section.classList].find((name) => !LAYOUT_CLASSES.includes(name));
+      if (named) return named;
+    }
+    return element.closest('[id]')?.id || 'main';
+  };
+
+  const labelFor = (element) => {
+    const aria = (element.getAttribute('aria-label') || '').trim();
+    const text = (element.textContent || '').replace(/\s+/g, ' ').trim();
+    return (aria || text).slice(0, 60);
+  };
+
+  const isWhatsAppLink = (link) => {
+    const href = link.getAttribute('href') || '';
+    return WHATSAPP_HOSTS.some((host) => href.includes(host));
+  };
+
+  // A WhatsApp handoff is the intent signal behind the primary conversion.
+  const trackWhatsApp = (element, intent, extra = {}) => {
+    if (isNoindex()) return;
+    track('whatsapp_click', {
+      service: service(),
+      placement: placementFor(element),
+      intent,
+      cta_label: labelFor(element),
+      ...extra
+    });
+  };
+
+  window.findCandidates = { track, trackWhatsApp, service };
+
+  // One listener reports every WhatsApp link on every page, exactly once.
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[href]');
+    if (!link) return;
+    const isBriefCta = link.hasAttribute('data-brief-cta');
+    if (!isBriefCta && !isWhatsAppLink(link)) return;
+    // With the brief enabled the handoff happens on submit, not on the click.
+    if (isBriefCta && BRIEF_ENABLED && !isWhatsAppLink(link)) return;
+    // The shared sample message counts as a sample request wherever it sits.
+    const href = link.getAttribute('href') || '';
+    const isSample = isBriefCta || link.hasAttribute('data-sample-cta') || href === directWhatsAppUrl;
+    const intent = isSample ? 'sample' : 'enquiry';
+    trackWhatsApp(link, intent);
+  });
+})();
+
 // The shared WhatsApp widget replaces the old brief-form chat launcher.
 document.querySelectorAll('.chat-float').forEach(launcher => launcher.remove());
 
@@ -245,6 +325,7 @@ briefForm?.addEventListener('submit', (event) => {
   const whatsappUrl = `https://api.whatsapp.com/send?phone=447345208104&text=${encodeURIComponent(lines.join('\n'))}`;
   window.open(whatsappUrl, '_blank', 'noopener');
   closeBrief();
+  window.findCandidates.trackWhatsApp(briefForm, 'sample', { placement: 'brief-dialog', cta_label: 'Brief form', service: briefForm.dataset.service || window.findCandidates.service() });
 });
 
 
@@ -394,6 +475,7 @@ if (siteNavigation) {
     url.searchParams.set('phone', '447345208104');
     url.searchParams.set('text', message);
     window.open(url.href, '_blank', 'noopener,noreferrer');
+    window.findCandidates.trackWhatsApp(launcher, 'chat', { placement: 'chat' });
   });
   document.addEventListener('keydown', event => {
     if(event.key === 'Escape' && chat.open){event.preventDefault();closeChat();}

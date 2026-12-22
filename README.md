@@ -89,7 +89,7 @@ Before setting `COMPLIANCE_REVIEWED=true`, the operator must:
 
 There was no existing analytics integration. The page dispatches `findcandidates:analytics` CustomEvents and pushes into `window.dataLayer` only if one already exists. Current landing-page events: `free_sample_cta_click`, `pricing_package_selected`, and `basket_whatsapp_opened`. The legacy payment confirmation page emits `purchase` only after verified payment. Opening a WhatsApp basket is not recorded as a payment or revenue. Package selections and purchases include quantity, GBP value and currency; purchases include an order ID for deduplication/revenue by package. No contact or targeting fields are sent. Local storage prevents repeated purchase events in the same browser. Cross-device deduplication belongs in the analytics destination using `transaction_id`.
 
-No third-party tracker is installed and no analytics provider credentials are needed. Connect these events to your consent-managed analytics if desired, updating CSP for the exact endpoints and privacy/cookie disclosures. Current counts are not sent to an external reporting platform.
+Google Tag Manager containers `GTM-MZCVSFP4` and `GTM-TZDLQKVQ` are loaded by `/assets/gtm.js` in the head of every page, so `window.dataLayer` now exists and these events reach GTM. No analytics credentials are needed in this repository: tags, consent mode and any GA4 configuration live in the GTM workspaces. Keep the privacy/cookie disclosures and the server Content-Security-Policy in step with the endpoints your tags actually call.
 
 ## Verification
 
